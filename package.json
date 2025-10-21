@@ -1,0 +1,67 @@
+{
+	"name": "web3-protocol-listener",
+	"version": "1.0.0",
+	"description": "A dynamic protocol-level event listener system for Web3 that detects, processes, and standardizes blockchain protocol events in real-time with ClickHouse cluster support.",
+	"keywords": [
+		"web3",
+		"blockchain",
+		"defi",
+		"uniswap",
+		"pancakeswap",
+		"clickhouse",
+		"event-listener",
+		"dex",
+		"ethereum",
+		"bsc",
+		"real-time",
+		"data-pipeline"
+	],
+	"author": "Your Name <your.email@example.com>",
+	"license": "MIT",
+	"homepage": "https://github.com/your-username/web3-protocol-listener#readme",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/your-username/web3-protocol-listener.git"
+	},
+	"bugs": {
+		"url": "https://github.com/your-username/web3-protocol-listener/issues"
+	},
+	"engines": {
+		"node": ">=18.0.0"
+	},
+	"type": "module",
+	"main": "dist/index.js",
+	"types": "dist/index.d.ts",
+	"files": [
+		"dist/",
+		"src/",
+		"docker/",
+		"README.md",
+		"LICENSE"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"start": "node dist/index.js",
+		"dev": "tsx watch src/index.ts",
+		"lint": "echo No linter configured",
+		"clean": "rimraf dist",
+		"prebuild": "npm run clean",
+		"docker:up": "cd docker && docker-compose up -d",
+		"docker:down": "cd docker && docker-compose down",
+		"docker:logs": "cd docker && docker-compose logs -f",
+		"test": "echo No tests configured",
+		"demo": "npm run docker:up && sleep 15 && npm start"
+	},
+	"dependencies": {
+		"@clickhouse/client": "^1.7.0",
+		"abitype": "^1.0.6",
+		"dotenv": "^16.4.5",
+		"ethers": "^6.13.2"
+	},
+	"devDependencies": {
+		"@types/node": "^22.7.5",
+		"tsx": "^4.19.1",
+		"typescript": "^5.6.3",
+		"rimraf": "^5.0.5"
+	}
+}

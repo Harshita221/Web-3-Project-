@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  keeper1:
+    image: clickhouse/clickhouse-keeper:24.8
+    container_name: keeper1
+    volumes:
+      - ./keeper/keeper1.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+    ports:
+      - "9181:9181"
+    networks: [ch-net]
+
+  keeper2:
+    image: clickhouse/clickhouse-keeper:24.8
+    container_name: keeper2
+    volumes:
+      - ./keeper/keeper2.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+    networks: [ch-net]
+
+  keeper3:
+    image: clickhouse/clickhouse-keeper:24.8
+    container_name: keeper3
+    volumes:
+      - ./keeper/keeper3.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+    networks: [ch-net]
+
+  ch1:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: ch1
+    depends_on: [keeper1, keeper2, keeper3]
+    volumes:
+      - ch1_data:/var/lib/clickhouse
+      - ./server/ch1/config.d/macros.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./server/common/config.d/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ./server/common/users.d/default.xml:/etc/clickhouse-server/users.d/default.xml:ro
+    environment:
+      - CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    networks: [ch-net]
+
+  ch2:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: ch2
+    depends_on: [keeper1, keeper2, keeper3]
+    volumes:
+      - ch2_data:/var/lib/clickhouse
+      - ./server/ch2/config.d/macros.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./server/common/config.d/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ./server/common/users.d/default.xml:/etc/clickhouse-server/users.d/default.xml:ro
+    networks: [ch-net]
+
+  ch3:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: ch3
+    depends_on: [keeper1, keeper2, keeper3]
+    volumes:
+      - ch3_data:/var/lib/clickhouse
+      - ./server/ch3/config.d/macros.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./server/common/config.d/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ./server/common/users.d/default.xml:/etc/clickhouse-server/users.d/default.xml:ro
+    networks: [ch-net]
+
+volumes:
+  ch1_data: {}
+  ch2_data: {}
+  ch3_data: {}
+
+networks:
+  ch-net:
+    driver: bridge
