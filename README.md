@@ -342,10 +342,177 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 - Dynamic pool discovery via PairCreated events
 
 ### ✅ **ClickHouse Cluster Documentation**
-- 3-replica cluster with ClickHouse Keeper coordination
-- ReplicatedMergeTree tables for high availability
-- Proper sharding and replication configuration
+
+# 📄 Documentation: How We Created ClickHouse Cluster with Data Replication Using CH-Keeper Network
+
+We have built a **3-node ClickHouse cluster** with **automatic data replication** using **ClickHouse Keeper** for coordination.
 
 ---
 
-**🚀 The system is production-ready and demonstrates all required functionality!**
+## 🛠️ Step-by-Step Setup Process
+
+### 1. Docker Compose Setup
+
+We defined all services in a `docker-compose.yml` file. This includes:
+
+* 3 Keeper nodes: `keeper1`, `keeper2`, `keeper3` – they coordinate the cluster.
+* 3 ClickHouse servers: `ch1`, `ch2`, `ch3` – they store the data.
+
+```yaml
+services:
+  keeper1, keeper2, keeper3  # Keeper nodes
+  ch1, ch2, ch3              # ClickHouse servers
+```
+
+---
+
+### 2. Keeper Configuration
+
+Each Keeper node is configured to know about the other two. This configuration helps them form a cluster using the **Raft consensus protocol**.
+
+```xml
+<raft_configuration>
+  <server><id>1</id><hostname>keeper1</hostname></server>
+  <server><id>2</id><hostname>keeper2</hostname></server>
+  <server><id>3</id><hostname>keeper3</hostname></server>
+</raft_configuration>
+```
+
+---
+
+### 3. ClickHouse Server Configuration
+
+Each ClickHouse server connects to all 3 Keeper nodes. We define this under the `<zookeeper>` tag in the configuration files.
+
+```xml
+<zookeeper>
+  <node><host>keeper1</host><port>9181</port></node>
+  <node><host>keeper2</host><port>9181</port></node>
+  <node><host>keeper3</host><port>9181</port></node>
+</zookeeper>
+```
+
+We also define the full cluster with 3 replicas (ch1, ch2, ch3):
+
+```xml
+<remote_servers>
+  <dex_cluster>
+    <shard>
+      <replica><host>ch1</host></replica>
+      <replica><host>ch2</host></replica>
+      <replica><host>ch3</host></replica>
+    </shard>
+  </dex_cluster>
+</remote_servers>
+```
+
+---
+
+### 4. Replica Identification
+
+Each ClickHouse node has a `macros.xml` file that defines its identity.
+
+Example for `ch1`:
+
+```xml
+<macros>
+  <shard>01</shard>
+  <replica>ch1</replica>
+</macros>
+```
+
+This is repeated for `ch2` and `ch3` with their respective replica names.
+
+---
+
+## 🔄 How Data Replication Works
+
+### Write Operation
+
+When an application writes data, it is first sent to `ch1`, then coordinated by the Keeper, and finally replicated to `ch2` and `ch3`.
+
+```
+Application → ch1 → Keeper → ch2, ch3
+```
+
+### Replication Process
+
+1. Data is written to one server (e.g., `ch1`).
+2. Keeper nodes coordinate the replication.
+3. Data is automatically copied to the other servers.
+4. All servers now hold the same data.
+
+### Read Operation
+
+Applications can query from any server (`ch1`, `ch2`, or `ch3`) and get the same result.
+
+---
+
+## ⚙️ Key Components
+
+### ClickHouse Keeper
+
+* 3 nodes for coordination.
+* Uses Raft consensus for reliability.
+* Manages metadata and replication.
+* Handles automatic failover.
+
+### ClickHouse Servers
+
+* 3 nodes for storage.
+* Automatic data replication.
+* Load balancing for queries.
+* Tolerates node failures.
+
+### Replication Engine
+
+All replicated tables use the `ReplicatedMergeTree` engine.
+
+```sql
+ENGINE = ReplicatedMergeTree(
+  '/clickhouse/tables/{shard}/table_name',
+  '{replica}'
+)
+```
+
+---
+
+## 🚀 Startup Process
+
+1. Run the cluster with:
+
+```bash
+docker-compose up -d
+```
+
+2. What happens behind the scenes:
+
+* Keeper nodes start and form a cluster.
+* ClickHouse servers connect to the Keeper nodes.
+* The database schema is created.
+* Replication is configured.
+* The system is ready for data insertion and querying.
+
+---
+
+## 🧪 Verifying Replication
+
+To check the cluster status:
+
+```sql
+SELECT * FROM system.clusters;
+```
+
+To verify replication is working:
+
+```sql
+SELECT * FROM system.replicas;
+```
+
+You can also check that row counts are equal across all nodes:
+
+```sql
+SELECT COUNT(*) FROM dex_events.dex_swaps;
+```
+
+---
